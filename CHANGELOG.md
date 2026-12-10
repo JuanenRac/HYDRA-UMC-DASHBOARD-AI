@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here.
 
-## [Unreleased]
+## [0.2.7] - Hardening and fixes
 
 - **A token file saved with a byte order mark is read:** the static server could not send such a token in a header; the mark is dropped now and a file in another encoding stops the start with a message. Test added.
 
