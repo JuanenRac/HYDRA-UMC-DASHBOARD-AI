@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+- **No workflow runs on a timer any more:** the scheduled triggers (and the notice sent to the central dashboard, where there was one) are removed, so GitHub Actions only works on the software of this repository when it changes or when a person starts it.
+
 ## [0.2.7] - Hardening and fixes
 
 - **A token file saved with a byte order mark is read:** the static server could not send such a token in a header; the mark is dropped now and a file in another encoding stops the start with a message. Test added.
