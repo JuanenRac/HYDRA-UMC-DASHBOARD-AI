@@ -11,6 +11,7 @@ export type RulLevel = 'none' | 'ok' | 'warning' | 'critical'
 
 /** Score samples of the data lake (milliseconds) as the points of the detector (seconds), oldest first, newest `max` kept. */
 export function toRulPoints(samples: readonly DatalakePoint[], max: number): RulPoint[] {
+  if (!(max > 0)) return [] // slice(-0) would keep every sample
   return [...samples]
     .filter((s) => Number.isFinite(s.timestamp) && Number.isFinite(s.value))
     .sort((a, b) => a.timestamp - b.timestamp)

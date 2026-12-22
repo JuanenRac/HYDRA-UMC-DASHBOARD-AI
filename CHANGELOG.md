@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- A count of zero (or not a number) asked of `toRulPoints` now gives no points; `slice(-0)` used to keep every sample, so a build setting such as `VITE_RUL_POINTS=0.5` sent the whole series. Test added.
+
+### Added
+
+- Boundary and failure tests for the remaining-useful-life helpers: the limits of the build settings, the inclusive thresholds of the levels, the sample selection, the day formatting and the embedded height message against a hostile frame.
+
 ### Changed
 
 - The lock of the shared tools records the current text of `tools/status_lights.py` and `tools/universal_readme_check.py`.
