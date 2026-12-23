@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- The screenshot of the README is taken again from the current page, with made-up samples.
+
 ## [0.2.9] - A zero sample count gives no points, boundary tests and measured test counts
 
 ### Fixed
