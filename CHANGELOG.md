@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.2.9] - A zero sample count gives no points, boundary tests and measured test counts
+
 ### Fixed
 
 - A count of zero (or not a number) asked of `toRulPoints` now gives no points; `slice(-0)` used to keep every sample, so a build setting such as `VITE_RUL_POINTS=0.5` sent the whole series. Test added.
