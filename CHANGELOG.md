@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Security
+
+- The lock file takes `minimatch` 11.0.31 (development tools only) in place of 11.0.10, which has a medium severity denial of service advisory (GHSA-p9q2-3w37-w9wr).
+
 - READMEs: the safety note says which real machines motion commands have moved (a 3D printer and a pick and place machine, not a CNC or a laser).
 
 ### Changed
