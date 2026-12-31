@@ -52,7 +52,7 @@ TOKEN_ALLOWED_CALLS: dict[str, frozenset[tuple[str, str]]] = {
 }
 # A prefix listed here forwards ONLY these calls; any other method or path under it is refused with 403. The services protect
 # themselves from pages of other sites by their Host and Origin, which a relay replaces: it must not reach what the page does not ask for.
-ONLY_CALLS: dict[str, frozenset[tuple[str, str]]] = TOKEN_ALLOWED_CALLS
+ONLY_CALLS: dict[str, frozenset[tuple[str, str]]] = {prefix: TOKEN_ALLOWED_CALLS[prefix] for prefix in ("/api/datalake", "/api/anomaly", "/api/cognitive")}
 # The names the services themselves read, each one also as <NAME>_FILE (a file whose first line is the token).
 TOKEN_ENVIRONMENT: dict[str, tuple[str, ...]] = {
     "/api/datalake": ("HYDRA_UMC_DATALAKE_READ_TOKEN", "HYDRA_UMC_DATALAKE_TOKEN"),
