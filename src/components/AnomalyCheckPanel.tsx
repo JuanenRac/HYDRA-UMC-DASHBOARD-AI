@@ -142,8 +142,9 @@ export function AnomalyCheckPanel({ datalakeBaseUrl, anomalyBaseUrl }: Props) {
           </div>
           <div>
             <dt>Anomalous</dt>
-            <dd className={verdict.anomalous ? 'verdict-bad' : 'verdict-good'}>
-              {verdict.anomalous ? 'Yes' : 'No'}
+            {/* without a signal there is no verdict to show as good, whatever the score says */}
+            <dd className={verdict.anomalous || verdict.noSignal ? 'verdict-bad' : 'verdict-good'}>
+              {verdict.noSignal ? 'No signal' : verdict.anomalous ? 'Yes' : 'No'}
             </dd>
           </div>
           <div>
