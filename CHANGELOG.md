@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- READMEs: the seven translations say which `Host` a forwarded call is answered for without `--allowed-host`, as the English README does.
+
 ## [0.3.0] - Narrower relay and no green status for a dead sensor
 
 ### Changed
