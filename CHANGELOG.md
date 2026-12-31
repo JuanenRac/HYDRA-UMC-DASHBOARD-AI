@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.3.0] - Narrower relay and no green status for a dead sensor
+
 ### Changed
 
 - **The standalone server relays only the calls the dashboard makes,** to the data lake, the detector and the cognitive node; fitting a baseline or writing samples through it is refused.
