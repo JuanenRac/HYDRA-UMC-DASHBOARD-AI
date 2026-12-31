@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A dead or unplugged sensor is no longer shown as "Anomalous: No" in green:** when the detector reports that there is no signal, the panel says "No signal" as a warning.
+
 ### Security
 
 - The lock file takes `minimatch` 11.0.31 (development tools only) in place of 11.0.10, which has a medium severity denial of service advisory (GHSA-p9q2-3w37-w9wr).

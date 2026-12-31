@@ -153,6 +153,23 @@ describe('AnomalyCheckPanel', () => {
     expect(screen.queryByTestId('sparkline-mark')).not.toBeInTheDocument()
   })
 
+  it('never shows a sensor without a signal as good', async () => {
+    const anomalyBaseUrl = await listenOn(
+      (s) => (anomalyServer = s),
+      (req, res) => {
+        if (req.url === '/stats') return jsonResponse(res, 200, { fitted: true })
+        if (req.url === '/detect') return jsonResponse(res, 200, { score: 5.7, anomalous: false, noSignal: true, worstBinFreqHz: 1 })
+        return jsonResponse(res, 404, { error: 'not found' })
+      },
+    )
+    const datalakeBaseUrl = await listenOn((s) => (datalakeServer = s), datalakeWith(64))
+    render(<AnomalyCheckPanel datalakeBaseUrl={datalakeBaseUrl} anomalyBaseUrl={anomalyBaseUrl} />)
+    await userEvent.setup().click(screen.getByRole('button', { name: /check for anomalies/i }))
+    const verdict = await screen.findByTestId('anomaly-verdict')
+    expect(verdict).toHaveTextContent('No signal')
+    expect(verdict.querySelector('.verdict-good')).toBeNull()
+  })
+
   it('shows a real error when there are fewer real samples than the requested window size', async () => {
     const anomalyBaseUrl = await listenOn(
       (s) => (anomalyServer = s),

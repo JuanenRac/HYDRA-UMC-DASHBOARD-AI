@@ -32,6 +32,8 @@ export interface DetectorStats {
 }
 
 export interface DetectVerdict {
+  /** The detector saw no signal at all: the sensor is dead or unplugged, so `anomalous: false` says nothing. */
+  noSignal?: boolean
   score: number
   anomalous: boolean
   worstBinFreqHz: number
@@ -68,6 +70,7 @@ function validateDetectVerdict(value: unknown): DetectVerdict {
     score: requireFiniteNumber(body.score, 'score', 'POST /detect'),
     anomalous: body.anomalous,
     worstBinFreqHz: requireFiniteNumber(body.worstBinFreqHz, 'worstBinFreqHz', 'POST /detect'),
+    ...(body.noSignal === true ? { noSignal: true } : {}),
   }
 }
 
