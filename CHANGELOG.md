@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **The standalone server relays only the calls the dashboard makes,** to the data lake, the detector and the cognitive node; fitting a baseline or writing samples through it is refused.
+- **Pages of other sites cannot use the relay:** a call whose `Host` is a foreign name, or whose `Origin` is another page, is refused. If the browser opens the dashboard by a DNS name, give it with `--allowed-host`.
+
 ### Fixed
 
 - **A dead or unplugged sensor is no longer shown as "Anomalous: No" in green:** when the detector reports that there is no signal, the panel says "No signal" as a warning.

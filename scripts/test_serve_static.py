@@ -296,9 +296,14 @@ class AllowedHostTests(unittest.TestCase):
         except urllib.error.HTTPError as error:
             return error.code
 
-    def test_without_allowed_hosts_nothing_is_checked(self) -> None:
+    def test_without_allowed_hosts_a_foreign_name_or_origin_is_refused(self) -> None:
         self._make([])
-        self.assertEqual(self._status({"Host": "evil.example"}), 200)
+        here = f"127.0.0.1:{self.port}"
+        self.assertEqual(self._status({"Host": "evil.example"}), 403, "a rebinding page arrives with its own Host")
+        self.assertEqual(self._status({"Host": here, "Origin": "http://evil.example"}), 403)
+        self.assertEqual(self._seen_count(), 0)
+        for headers in ({"Host": here}, {"Host": here, "Origin": f"http://{here}"}, {"Host": "localhost:8115"}, {"Host": "192.168.1.20:8115"}, {"Host": "[::1]:8115"}):
+            self.assertEqual(self._status(headers), 200, headers)
 
     def test_a_foreign_host_or_origin_is_refused_and_the_page_itself_is_served(self) -> None:
         self._make(["127.0.0.1:8115"])
@@ -455,7 +460,7 @@ class UpstreamTokenTests(unittest.TestCase):
     def test_the_remaining_useful_life_estimate_carries_the_token_of_the_detector(self) -> None:
         self._call("POST", "/api/anomaly/rul")
         self._call("GET", "/api/anomaly/rul")
-        self.assertEqual(self.seen, [("POST", "/rul", "Bearer detector-token-1234"), ("GET", "/rul", None)])
+        self.assertEqual(self.seen, [("POST", "/rul", "Bearer detector-token-1234")])
 
     def test_nothing_else_carries_a_token_so_the_proxy_cannot_change_what_a_service_holds(self) -> None:
         self._call("POST", "/api/anomaly/baseline/fit")
@@ -464,8 +469,7 @@ class UpstreamTokenTests(unittest.TestCase):
         self._call("POST", "/api/datalake/retention/apply")
         self._call("GET", "/api/datalake/retention")
         self._call("GET", "/api/anomaly/detect")
-        self.assertTrue(self.seen)
-        self.assertTrue(all(auth is None for _m, _p, auth in self.seen), self.seen)
+        self.assertEqual(self.seen, [], "none of them is forwarded at all")
 
     def test_a_path_that_only_starts_like_an_allowed_one_gets_no_token(self) -> None:
         self._call("GET", "/api/datalake/query/../retention")
@@ -601,4 +605,4 @@ class CognitiveRelayTests(unittest.TestCase):
 
     def test_the_read_of_a_fleet_lookalike_gets_no_token(self) -> None:
         self._call("GET", "/api/anomaly/fleet/extra")
-        self.assertEqual(self.seen[-1][2], None)
+        self.assertEqual(self.seen, [])
