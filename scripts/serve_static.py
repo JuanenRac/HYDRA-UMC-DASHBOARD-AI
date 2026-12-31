@@ -27,7 +27,9 @@ from __future__ import annotations
 
 import argparse
 import functools
+import ipaddress
 import os
+import socket
 import sys
 import time
 import urllib.error
@@ -41,18 +43,16 @@ MAX_PROXY_BODY_BYTES = 4 * 1024 * 1024
 # The services can ask for a Bearer token of their own (the data lake for its reads, the anomaly detector for what it
 # scores). In this standalone mode the proxy presents it, so the page never holds it. It is presented only on the calls
 # the dashboard makes and nothing else: an ordinary read of the data lake, the status of the detector and the scoring
-# of a window. Everything else (fitting the baseline, the writes of the data lake, its retention) goes out without
-# the token and the service refuses it, so this server cannot be used to change what the services hold.
+# of a window. Everything else (fitting the baseline, the writes of the data lake, its retention) is not forwarded,
+# so this server cannot be used to change what the services hold.
 TOKEN_ALLOWED_CALLS: dict[str, frozenset[tuple[str, str]]] = {
     "/api/datalake": frozenset({("GET", p) for p in ("/query", "/aggregate", "/stats", "/stats/range", "/series", "/health")}),
     "/api/anomaly": frozenset({("GET", "/stats"), ("GET", "/fleet"), ("POST", "/detect"), ("POST", "/rul")}),
     "/api/cognitive": frozenset({("POST", "/narrative")}),
 }
-# A prefix listed here forwards ONLY these calls; any other method or path under it is refused with 403. The cognitive node has routes
-# (its family status, its metrics) that a page has no business reading through this relay.
-ONLY_CALLS: dict[str, frozenset[tuple[str, str]]] = {
-    "/api/cognitive": frozenset({("POST", "/narrative")}),
-}
+# A prefix listed here forwards ONLY these calls; any other method or path under it is refused with 403. The services protect
+# themselves from pages of other sites by their Host and Origin, which a relay replaces: it must not reach what the page does not ask for.
+ONLY_CALLS: dict[str, frozenset[tuple[str, str]]] = {prefix: TOKEN_ALLOWED_CALLS[prefix] for prefix in ("/api/datalake", "/api/anomaly", "/api/cognitive")}
 # The names the services themselves read, each one also as <NAME>_FILE (a file whose first line is the token).
 TOKEN_ENVIRONMENT: dict[str, tuple[str, ...]] = {
     "/api/datalake": ("HYDRA_UMC_DATALAKE_READ_TOKEN", "HYDRA_UMC_DATALAKE_TOKEN"),
@@ -82,6 +82,18 @@ def read_upstream_tokens(environ: dict[str, str] | None = None) -> dict[str, str
             tokens[prefix] = value
             break
     return tokens
+
+def own_host(host: str) -> bool:
+    """A Host this machine answers to without being told: an address, `localhost` or its own name. Any other name may be a site
+    that resolves to this machine to reach the relay (DNS rebinding)."""
+    name = urllib.parse.urlsplit("//" + host).hostname or ""
+    try:
+        ipaddress.ip_address(name)
+        return True
+    except ValueError:
+        own = socket.gethostname().lower()
+        return name in {"localhost", own, own + ".local"}
+
 
 # The Content-Security-Policy of the dashboard page. The page loads its own scripts only (no inline script, no
 # plugin), keeps inline styles because the UI sets style attributes, and may call only its own origin (the two
@@ -141,21 +153,19 @@ class QuietHandler(SimpleHTTPRequestHandler):
     proxy_tokens: dict[str, str] = {}
     # the Content-Security-Policy sent with every answer; None sends none. serve() sets it from --csp.
     csp_policy: str | None = build_csp()
-    # The Host values (host:port, as the browser sends them) the proxied calls answer to; empty checks nothing. serve() sets it from --allowed-host.
+    # The Host values (host:port, as the browser sends them) the proxied calls answer to; empty means `own_host`. serve() sets it from --allowed-host.
     allowed_hosts: tuple[str, ...] = ()
 
     def _origin_and_host_ok(self) -> bool:
-        """With --allowed-host: a call whose Host is not one of them (a page that reached this port by DNS rebinding) is refused, and so is a call
-        that carries an Origin which is not one of them either (a page of another site posting to this port)."""
-        if not self.allowed_hosts:
-            return True
-        allowed = {host.lower() for host in self.allowed_hosts}
-        if (self.headers.get("Host") or "").strip().lower() not in allowed:
-            return False
+        """A forwarded call must carry a Host this server answers to (one of --allowed-host, else `own_host`) and, when it has an Origin, that
+        of the page of this server: not a page that reached this port by DNS rebinding, nor a page of another site posting to it."""
+        host = (self.headers.get("Host") or "").strip().lower()
         origin = (self.headers.get("Origin") or "").strip()
-        if origin and urllib.parse.urlsplit(origin).netloc.lower() not in allowed:
-            return False
-        return True
+        from_page = urllib.parse.urlsplit(origin).netloc.lower() if origin else ""
+        if self.allowed_hosts:
+            allowed = {value.lower() for value in self.allowed_hosts}
+            return host in allowed and (not origin or from_page in allowed)
+        return own_host(host) and (not origin or from_page == host)
 
     def _proxy_target(self) -> str | None:
         for prefix, upstream in self.proxy_routes.items():
@@ -325,7 +335,7 @@ def main() -> int:
                               "to be presented by a server bound to an address other than loopback. Off by default.")
     parser.add_argument("--allowed-host", action="append", default=[], metavar="HOST:PORT",
                          help="A Host value the proxied calls (/api/...) answer to, as the browser sends it, for example 127.0.0.1:8115 (repeatable). "
-                              "With it, a call with another Host, or with an Origin that is not one of them, is refused. Off by default.")
+                              "With it, a call with another Host, or with an Origin that is not one of them, is refused. Without it, an address, localhost and the name of this machine are accepted.")
     parser.add_argument("--log-proxy", action="store_true",
                          help="Write one line on stderr for every forwarded call (method, path without the query, status, milliseconds); never the token or the body. Off by default.")
     args = parser.parse_args()
